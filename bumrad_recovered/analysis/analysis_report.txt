@@ -1,0 +1,205 @@
+================================================================================
+   BUMRAD VRAD DLL — DECOMPILED FUNCTION ANALYSIS REPORT
+================================================================================
+
+Total functions with bodies: 2243
+
+CLASSIFICATION SUMMARY:
+----------------------------------------
+  unknown                    1513
+  complex_logic               372
+  wrapper                     193
+  float_heavy                  58
+  threading                    43
+  bsp_processing               29
+  lighting_core                17
+  file_io                      13
+  math_geometry                 3
+  setup_init                    2
+
+TOP 30 MOST-CALLED FUNCTIONS:
+--------------------------------------------------------------------------------
+  FUN_10012d70              called  126x |     4 lines | wrapper
+  FUN_1007e050              called  110x |     4 lines | wrapper
+  FUN_10012c90              called   92x |     4 lines | wrapper
+  FUN_1007e080              called   45x |     7 lines | unknown
+  FUN_1007e0b0              called   40x |    10 lines | unknown
+  FUN_10079510              called   36x |    15 lines | unknown
+  FUN_1002cd60              called   31x |    45 lines | unknown
+  FUN_100a3730              called   30x |    21 lines | unknown
+  FUN_1007d890              called   29x |    47 lines | unknown
+  FUN_100b4832              called   29x |     4 lines | wrapper
+  FUN_1007d7f0              called   25x |    11 lines | unknown
+  FUN_1007dac0              called   25x |    29 lines | unknown
+  FUN_10012cb0              called   24x |     7 lines | unknown
+  FUN_1008c220              called   24x |     8 lines | threading
+  FUN_1008c200              called   24x |     7 lines | unknown
+  FUN_1008c230              called   24x |     7 lines | threading
+  FUN_10011390              called   23x |    45 lines | unknown
+  FUN_1007e9b0              called   21x |    22 lines | unknown
+  FUN_100390d0              called   20x |    45 lines | unknown
+  FUN_10042470              called   18x |     5 lines | unknown
+  FUN_1007dbb0              called   18x |    13 lines | unknown
+  FUN_1007f0f0              called   16x |    43 lines | unknown
+  FUN_10096350              called   16x |    33 lines | unknown
+  FUN_10086340              called   16x |    24 lines | unknown
+  FUN_10082ca0              called   15x |    79 lines | complex_logic
+  FUN_1007eb20              called   14x |    16 lines | unknown
+  FUN_1007e040              called   14x |     4 lines | wrapper
+  FUN_1007ec70              called   14x |    13 lines | unknown
+  FUN_1008c2d0              called   12x |    28 lines | unknown
+  FUN_100861d0              called   12x |    11 lines | unknown
+
+TOP 30 LARGEST FUNCTIONS:
+--------------------------------------------------------------------------------
+  FUN_1001dbe0                694 lines | complex_logic        | raw_addr: 0x1dbe0
+  FUN_10040c90                597 lines | bsp_processing       | raw_addr: 0x40c90
+  FUN_10018370                554 lines | complex_logic        | raw_addr: 0x18370
+  FUN_100346b0                544 lines | complex_logic        | raw_addr: 0x346b0
+  FUN_1009e1f0                507 lines | complex_logic        | raw_addr: 0x9e1f0
+  FUN_10030390                451 lines | bsp_processing       | raw_addr: 0x30390
+  FUN_1005f9a0                403 lines | complex_logic        | raw_addr: 0x5f9a0
+  FUN_10097300                358 lines | complex_logic        | raw_addr: 0x97300
+  FUN_100b8669                348 lines | complex_logic        | raw_addr: 0xb8669
+  FUN_100a6548                341 lines | complex_logic        | raw_addr: 0xa6548
+  FUN_1008e8d0                332 lines | setup_init           | raw_addr: 0x8e8d0
+  FUN_1003d610                323 lines | complex_logic        | raw_addr: 0x3d610
+  FUN_1000c280                321 lines | complex_logic        | raw_addr: 0xc280
+  FUN_1009eec0                317 lines | complex_logic        | raw_addr: 0x9eec0
+  FUN_10010970                316 lines | complex_logic        | raw_addr: 0x10970
+  FUN_10009a60                297 lines | complex_logic        | raw_addr: 0x9a60
+  FUN_1002ae30                271 lines | complex_logic        | raw_addr: 0x2ae30
+  FUN_10063f80                265 lines | complex_logic        | raw_addr: 0x63f80
+  FUN_10064a20                263 lines | complex_logic        | raw_addr: 0x64a20
+  FUN_10078a10                262 lines | complex_logic        | raw_addr: 0x78a10
+  FUN_10096500                262 lines | complex_logic        | raw_addr: 0x96500
+  FUN_100a2320                255 lines | complex_logic        | raw_addr: 0xa2320
+  FUN_1000dcd0                251 lines | complex_logic        | raw_addr: 0xdcd0
+  FUN_100355e0                248 lines | complex_logic        | raw_addr: 0x355e0
+  FUN_10002fb0                246 lines | complex_logic        | raw_addr: 0x2fb0
+  FUN_1009a2f0                245 lines | complex_logic        | raw_addr: 0x9a2f0
+  FUN_10031370                243 lines | complex_logic        | raw_addr: 0x31370
+  FUN_10003710                234 lines | float_heavy          | raw_addr: 0x3710
+  FUN_1002e080                231 lines | complex_logic        | raw_addr: 0x2e080
+  FUN_10081e70                231 lines | complex_logic        | raw_addr: 0x81e70
+
+FUNCTIONS WITH STRING REFERENCES (likely identifiable):
+--------------------------------------------------------------------------------
+  FUN_1001c980              [20 strings] EXCEPTION_ACCESS_VIOLATION, EXCEPTION_ACCESS_VIOLATION, EXCEPTION_ARRAY_BOUNDS_E
+  FUN_1008e8d0              [20 strings] FileSystem_LoadSearchPaths: Invalid parameters specified., h\x04\x01, platform, 
+  FUN_10094290              [14 strings] wt, # work units: %d\n, # active work units: %d\n, \n, --- Events ---
+  FUN_100322b0              [8 strings] vrad_bumpstaticprops_%s.txt, w, Bumpmap static prop list for %s\n, \nprop: %s\nv
+  FUN_10057090              [7 strings] UseChannelWeighting, WeightR, WeightG, WeightB, UseAdaptiveWeighting
+  FUN_1006e2d0              [6 strings] UseChannelWeighting, UseAdaptiveWeighting, UseSSE2, 3DRefinement, RefinementStep
+  FUN_1006e3d0              [6 strings] UseChannelWeighting, UseAdaptiveWeighting, UseSSE2, 3DRefinement, RefinementStep
+  FUN_1008f410              [6 strings] <unknown exe>, at, [%s, %s]\n, -, \n
+  FUN_100190e0              [5 strings] w, \n%d Buckets\n, Bucket %d: %d\n, \nBucketHeads Used: %d\n, Max Bucket Size: %
+  FUN_1001c420              [5 strings] TEMP, TMP, c:, %s\\vmpi_%s_on_%s_%d%.2d%2d%.2d%.2d%.2d_%d.mdmp, wb
+  FUN_10021f60              [5 strings] %-20s , BuildFacelights:, bounce0_%d.txt, %-20s , FinalLightFace:
+  FUN_1009a2f0              [5 strings] CreateMulticastListenSocket (%d.%d.%d.%d:%d) failed\n%s\n, ListenFor(): invalid 
+  FUN_10011090              [4 strings]  ,  ,  ,  
+  FUN_100206a0              [4 strings]  \t, noshadow %s, forcetextureshadow %s, %s 
+  FUN_100221d0              [4 strings] %s.log, lights.rad, Setting up ray-trace acceleration structure... , Done (%.2f 
+  FUN_1002bed0              [4 strings] vrad_bumpstaticprops_%s.txt, a, \n\nUsing -staticpropsamplescale %f (-final defa
+  FUN_10081400              [4 strings] BuiltDebug, -allowdebug, Module %s is a debug build\n, VALVE-MODULE-DEBUG-%08X
+  FUN_100a2320              [4 strings] RGBA, Blending mip%d %dx%d to,    %c=%d ~%d%%, \n
+  FUN_10009120              [3 strings] %d of %d (%d%% of) surface lights went in leaf ambient cubes.\n, %-20s , ThreadC
+  FUN_10040c90              [3 strings] ValidateLump: odd size for lump %d, ValidateLump: odd size for lump %d, Validate
+  FUN_10049460              [3 strings] %s, \n, \n
+  FUN_1006e4c0              [3 strings] WeightR, WeightG, WeightB
+  FUN_1006e570              [3 strings] WeightR, WeightG, WeightB
+  FUN_1008d870              [3 strings] Software\\Valve\\Source\\Settings, User Token 2, User Token 3
+  FUN_1008e3e0              [3 strings] -game, -vproject, VProject
+  FUN_1008efe0              [3 strings] SteamAppId, SteamUserPassphrase, SteamAppUser
+  FUN_10094b70              [3 strings] VMPI_Tracker, VMPI_Tracker, VMPI Tracker
+  FUN_1000a600              [2 strings] %lf %lf %lf %lf %lf %lf %lf %lf, unknown light specifier type - %s\n
+  FUN_1001c280              [2 strings] %-20s , BuildVisLeafs:
+  FUN_10020100              [2 strings] %-20s , bounce%i.txt
+  FUN_1002ca10              [2 strings] IDST, IDAG
+  FUN_1002d700              [2 strings] sp_%d.vhv, sp_hdr_%d.vhv
+  FUN_1002da30              [2 strings] mode, ls/
+  FUN_100326e0              [2 strings] %-20s , ThreadComputeStaticPropLighting:
+  FUN_100379f0              [2 strings] , %lf %lf %lf
+  FUN_1004e500              [2 strings] temp, tmp
+  FUN_10086fd0              [2 strings] sourcesdk, steamapps
+  FUN_10087390              [2 strings] invalid index, (error in GetComputerName)
+  FUN_1008d940              [2 strings] -tempcontent, GAMEBIN
+  FUN_1008dcf0              [2 strings] -game, VProject
+  FUN_1008e0f0              [2 strings] EXECUTABLE_PATH, EXECUTABLE_PATH
+  FUN_1008f3b0              [2 strings] c:\\vmpi_log_enable.txt, c:\\vmpi.log
+  FUN_100a8881              [2 strings] \\, .
+  FUN_100a9293              [2 strings] Visual C++ CRT: Not enough memory to complete call to strerror., Visual C++ CRT:
+  FUN_1000ef90              [1 strings] sun extent from map=%f\n
+  FUN_1000f1e0              [1 strings] light
+  FUN_10010400              [1 strings] no samples %d\n
+  FUN_10012e00              [1 strings] ') || (cVar2 == '\\')) {
+      iVar6 = iVar6 + 1;
+    }
+    pcVar1 = pcVar4 + 1;
+  FUN_10012fa0              [1 strings] rt
+  FUN_10016a50              [1 strings] luxels_bump%d.txt
+
+MATH/GEOMETRY FUNCTIONS (trig, sqrt, float-heavy):
+--------------------------------------------------------------------------------
+  FUN_10079890              trig:  6 sqrt:  0 |    39 lines
+  FUN_10079a10              trig:  6 sqrt:  0 |    36 lines
+  FUN_1007a800              trig:  6 sqrt:  0 |    45 lines
+  FUN_1000ef90              trig:  1 sqrt:  0 |    63 lines
+  FUN_1000f150              trig:  1 sqrt:  0 |    23 lines
+  FUN_10002790              trig:  0 sqrt:  0 |    41 lines
+  FUN_10003710              trig:  0 sqrt:  0 |   234 lines
+  FUN_10007760              trig:  0 sqrt:  0 |   125 lines
+  FUN_10007dd0              trig:  0 sqrt:  0 |   123 lines
+  FUN_1000a820              trig:  0 sqrt:  0 |    87 lines
+  FUN_1000c990              trig:  0 sqrt:  0 |   220 lines
+  FUN_1000cc20              trig:  0 sqrt:  0 |   180 lines
+  FUN_1000dac0              trig:  0 sqrt:  0 |    66 lines
+  FUN_1000e5a0              trig:  0 sqrt:  0 |    59 lines
+  FUN_1000eb30              trig:  0 sqrt:  0 |    55 lines
+  FUN_1000f540              trig:  0 sqrt:  0 |    42 lines
+  FUN_1000faf0              trig:  0 sqrt:  0 |   149 lines
+  FUN_10015830              trig:  0 sqrt:  0 |    16 lines
+  FUN_100158d0              trig:  0 sqrt:  0 |    18 lines
+  FUN_10015960              trig:  0 sqrt:  0 |    77 lines
+  FUN_10016b20              trig:  0 sqrt:  0 |    55 lines
+  FUN_1001a310              trig:  0 sqrt:  0 |   185 lines
+  FUN_1001ee30              trig:  0 sqrt:  0 |    33 lines
+  FUN_1001f9d0              trig:  0 sqrt:  0 |   202 lines
+  FUN_10020aa0              trig:  0 sqrt:  0 |   140 lines
+  FUN_10023050              trig:  0 sqrt:  0 |    78 lines
+  FUN_10025430              trig:  0 sqrt:  0 |    23 lines
+  FUN_10025f00              trig:  0 sqrt:  0 |    65 lines
+  FUN_10027f30              trig:  0 sqrt:  0 |    21 lines
+  FUN_10028b70              trig:  0 sqrt:  0 |   116 lines
+
+FILE I/O FUNCTIONS:
+--------------------------------------------------------------------------------
+  FUN_10012f50              io_ops:  2 |    15 lines
+  FUN_10012fa0              io_ops:  2 |    40 lines
+  FUN_100190e0              io_ops:  2 |    37 lines
+  FUN_1001c420              io_ops:  4 |    95 lines
+  FUN_1002bed0              io_ops:  2 |    27 lines
+  FUN_100322b0              io_ops:  2 |   148 lines
+  FUN_10032de0              io_ops:  2 |    10 lines
+  FUN_10037180              io_ops:  4 |    18 lines
+  FUN_10048940              io_ops:  2 |    24 lines
+  FUN_10087d00              io_ops:  2 |    59 lines
+  FUN_1008e6d0              io_ops:  4 |    39 lines
+  FUN_1008f410              io_ops:  2 |    84 lines
+  FUN_10094290              io_ops:  2 |   112 lines
+
+NAMED SDK FUNCTION REFERENCES (cross-reference candidates):
+--------------------------------------------------------------------------------
+  SDK: Error                          called by 125 functions
+  SDK: Warning                        called by 72 functions
+  SDK: Msg                            called by 55 functions
+  SDK: Plat_FloatTime                 called by 22 functions
+  SDK: SQRT                           called by 20 functions
+  SDK: LeaveCriticalSection           called by 20 functions
+  SDK: EnterCriticalSection           called by 19 functions
+  SDK: InitializeCriticalSection      called by 6 functions
+  SDK: DeleteCriticalSection          called by 4 functions
+  SDK: ReadFile                       called by 3 functions
+  SDK: Done                           called by 1 functions
+  SDK: GetCPUInformation              called by 1 functions
+  SDK: ThreadSleep                    called by 1 functions
