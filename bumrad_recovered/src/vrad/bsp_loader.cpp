@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#define MAX_STATIC_PROPS 2048
 
 // Light entity globals
 vradlight_t g_Lights[MAX_VRAD_LIGHTS];
@@ -110,6 +111,7 @@ void ParseEntities()
         char linear_attn_str[256] = "";
         char quadratic_attn_str[256] = "";
         char ambient_str[256] = "";
+        char model_str[256] = "";  // ADD THIS
         
         while (p < end)
         {
@@ -132,7 +134,32 @@ void ParseEntities()
             else if (stricmp(key, "_linear_attn") == 0)    strncpy(linear_attn_str, value, sizeof(linear_attn_str)-1);
             else if (stricmp(key, "_quadratic_attn") == 0) strncpy(quadratic_attn_str, value, sizeof(quadratic_attn_str)-1);
             else if (stricmp(key, "_ambient") == 0)        strncpy(ambient_str, value, sizeof(ambient_str)-1);
+            else if (stricmp(key, "model") == 0)     strncpy(model_str, value, sizeof(model_str)-1);  // ADD THIS
         }
+        
+        // ===== ADD THIS ENTIRE BLOCK =====
+        // Check if this is a prop entity
+		if (strcmp(classname, "prop_static") == 0 || strcmp(classname, "prop_dynamic") == 0)
+		{
+			if (numstaticprops >= MAX_STATIC_PROPS)
+			{
+				printf("Warning: Too many static props (max %d)\n", MAX_STATIC_PROPS);
+				continue;
+			}
+    
+			StaticProp_t* prop = &g_StaticProps[numstaticprops];
+			memset(prop, 0, sizeof(StaticProp_t));
+    
+			ParseVector(origin_str, prop->origin);
+			// Don't try to set modelname or dynamic — they don't exist
+    
+			printf("  Prop (%s) at (%.1f, %.1f, %.1f)\n", 
+				classname, prop->origin.x, prop->origin.y, prop->origin.z);
+    
+			numstaticprops++;
+			continue;
+		}
+        // ===== END ADD =====
         
         // Check if this is a light entity
         if (strncmp(classname, "light", 5) != 0) continue;
@@ -216,6 +243,7 @@ void ParseEntities()
     }
     
     printf("Parsed %d light entities.\n", g_NumLights);
+    printf("Parsed %d static props.\n", numstaticprops);  // please work
 }
 dheader_t g_BSPHeader;
 void *g_LumpData[HEADER_LUMPS];
@@ -231,7 +259,7 @@ dtexinfo_t* g_texinfo = NULL;
 ddispinfo_t* g_dispinfo = NULL;
 int numdispinfo = 0;
 ddispvert_t* g_dispverts = NULL;
-StaticProp_t* g_StaticProps = NULL;
+StaticProp_t* g_StaticProps = NULL;  // Keep this declaration
 int numstaticprops = 0;
 
 bool VRAD_LoadBSP(char const *pFilename);
@@ -280,12 +308,20 @@ bool VRAD_LoadBSP(char const *pFilename)
         fread(g_LumpData[i], l->filelen, 1, f);
         
         // printf("Loaded Lump %d: %d bytes\n", i, l->filelen);
+	
+	if (g_StaticProps == NULL)
+	{
+		g_StaticProps = (StaticProp_t*)malloc(MAX_STATIC_PROPS * sizeof(StaticProp_t));
+		numstaticprops = 0;
+	}
+	
     }
     
     fclose(f);
 
     // Populate lump globals
     g_dfaces = (dface_t*)g_LumpData[7];
+	
     numfaces = g_BSPHeader.lumps[7].filelen / sizeof(dface_t);
     
     g_dverts = (Vector*)g_LumpData[3];
@@ -298,21 +334,52 @@ bool VRAD_LoadBSP(char const *pFilename)
     numdispinfo = g_BSPHeader.lumps[26].filelen / sizeof(ddispinfo_t);
     g_dispverts = (ddispvert_t*)g_LumpData[33];
 
-    // Process GameLump for Static Props
-    dgamelumpheader_t* gl = (dgamelumpheader_t*)g_LumpData[35];
-    if (gl)
+// Process GameLump for Static Props
+dgamelumpheader_t* gl = (dgamelumpheader_t*)g_LumpData[35];
+if (gl && gl->lumpCount > 0)
+{
+    printf("GameLump has %d sublumps\n", gl->lumpCount);
+    
+    for (int i = 0; i < gl->lumpCount; i++)
     {
-        for (int i = 0; i < gl->lumpCount; i++)
-        {
-            if (gl->lump[i].id == 0x70727073) // 'sprp'
-            {
-                // In a real BSP, the data is relative to the file, but we've loaded the whole lump
-                // We need to find where 'sprp' is inside the GameLump buffer.
-                // For simplicity, we'll assume standard layout or add a TODO.
-                printf("Found Static Prop lump.\n");
-            }
-        }
+        printf("  Sublump %d: id=0x%x, offset=%d, size=%d\n", 
+               i, gl->lump[i].id, gl->lump[i].fileofs, gl->lump[i].filelen);
+        
+/* if (gl->lump[i].id == 0x73707270) // 'sprp'
+{
+    printf("Found Static Prop lump (sprp).\n");
+    
+    // Correct offset: file-absolute minus GameLump start
+    int sprp_offset = gl->lump[i].fileofs - g_BSPHeader.lumps[35].fileofs;
+    int sprp_size = gl->lump[i].filelen;
+    
+    char* sprp_data = ((char*)gl) + sprp_offset;
+    
+    // Skip sprp header (4 bytes version + 4 bytes count = 8 bytes)
+    int* version = (int*)sprp_data;
+    int* count = (int*)(sprp_data + 4);
+    
+    printf("  sprp version=%d, count=%d, offset=%d\n", *version, *count, sprp_offset);
+    
+    // Props start AFTER the 8-byte header
+    StaticProp_t* sprp_props = (StaticProp_t*)(sprp_data + 8);
+    int prop_count = *count;
+    
+    if (prop_count > MAX_STATIC_PROPS)
+        prop_count = MAX_STATIC_PROPS;
+    
+    memcpy(g_StaticProps, sprp_props, prop_count * sizeof(StaticProp_t));
+    numstaticprops = prop_count;
+    
+    printf("Loaded %d static props from sprp.\n", numstaticprops);
+    break;
+} */
     }
+}
+else
+{
+    printf("No GameLump found or empty.\n");
+}
 
     printf("BSP loaded successfully. (%d faces, %d displacements)\n", numfaces, numdispinfo);
     
@@ -445,6 +512,28 @@ void VRAD_SaveBSP(char const *pFilename)
         }
     }
     
+	/* // Update GameLump with modified static props before saving
+dgamelumpheader_t* gl = (dgamelumpheader_t*)g_LumpData[35];
+if (gl && numstaticprops > 0)
+{
+    for (int i = 0; i < gl->lumpCount; i++)
+    {
+        if (gl->lump[i].id == 0x73707270) // 'sprp'
+        {
+            int sprp_offset = gl->lump[i].fileofs - g_BSPHeader.lumps[35].fileofs;
+			StaticProp_t* sprp_props = (StaticProp_t*)( ((char*)gl) + sprp_offset );
+            
+            // Copy modified props back
+            int prop_count = (gl->lump[i].filelen / sizeof(StaticProp_t));
+            if (prop_count > numstaticprops) prop_count = numstaticprops;
+            
+            memcpy(sprp_props, g_StaticProps, prop_count * sizeof(StaticProp_t));
+            printf("Updated %d props in GameLump sprp.\n", prop_count);
+            break;
+        }
+    }
+} */
+	
     fwrite(&g_BSPHeader, 1, sizeof(dheader_t), f);
     for (int i = 0; i < HEADER_LUMPS; i++)
     {

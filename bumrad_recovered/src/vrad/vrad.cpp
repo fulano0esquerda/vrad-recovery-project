@@ -18,6 +18,22 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+#include <queue>
+#include <functional>
+#include <vector> 
+
+// Priority queue comparator - sorts by power (max heap)
+struct PatchComparator
+{
+    bool operator()(const std::pair<int, float>& a, const std::pair<int, float>& b) const
+    {
+        return a.second < b.second;  // Max heap: larger power comes first
+    }
+};
+
+// Global priority queue
+std::priority_queue<std::pair<int, float>, std::vector<std::pair<int, float>>, PatchComparator> g_BrightestPatchQueue;
+
 // Globals implementation
 bool do_fast = false;
 int g_num_bounces = 2; // Gap 4 fix: default 2 bounces (standard VRAD default)
@@ -31,10 +47,7 @@ bool g_bBumradAO_Internal = false; // DAT_1014721c
 bool g_bSoftenCosine = false;
 float g_fSoftenCosineAmount = 1.0f;
 float g_fLightScale = 2.0f;
-
-void ExecuteRadiosity(int patchNum);
 void MakePatches();
-void ComputeTransfers();
 void BuildBumradAO();
 void BasisVectors(const Vector& up, Vector& right, Vector& forward);
 // Forward decls
@@ -181,7 +194,7 @@ static float ComputeAttenuation(const vradlight_t* light, float dist)
 
 void BuildFacelights()
 {
-    printf("Building Facelights (Direct Lighting)...\n");
+	printf("Building Facelights (Direct Lighting)...\n");
     
     if (g_NumLights == 0)
     {
@@ -220,7 +233,7 @@ void BuildFacelights()
                     // scaled by how much that basis faces upward
                     float basisUp = patch->basis[b].z * 0.5f + 0.5f; // remap -1..1 to 0..1
                     Vector contribution = light->intensity * (ambientFactor * basisUp);
-                    patch->totallight.light[b] = patch->totallight.light[b] + contribution;
+                    g_PatchLights[i].light[b] = g_PatchLights[i].light[b] + contribution;
                 }
                 wasLit = true;
                 continue;
@@ -241,8 +254,10 @@ void BuildFacelights()
                 
                 // Trace shadow ray in sun direction - use 0.5 offset for better robustness
                 Vector sunEnd = patch->origin + light->normal * -10000.0f;
-                if (!TestLine(patch->origin + patch->normal * 0.5f + jitter, sunEnd, patch->faceNumber))
-                    continue; // in shadow
+                Vector sunDir = light->normal * -1.0f;  // Direction TO the sun
+				Vector sunRayEnd = patch->origin + sunDir * 10000.0f;
+				if (!TestLine(patch->origin + patch->normal * 0.5f, sunRayEnd, patch->faceNumber))
+					continue;
                 
                 // Accumulate for each bump basis direction
                 for (int b = 0; b < 4; b++)
@@ -251,7 +266,7 @@ void BuildFacelights()
                     if (dot <= 0) continue;
                     
                     Vector contribution = light->intensity * dot;
-                    patch->totallight.light[b] = patch->totallight.light[b] + contribution;
+                    g_PatchLights[i].light[b] = g_PatchLights[i].light[b] + contribution;
                 }
                 wasLit = true;
                 continue;
@@ -465,17 +480,135 @@ void FinalLightFace()
 
 void RunBounce(int bounceNum)
 {
-    printf("Bounce %d:\n", bounceNum);
+    printf("Progressive Bounce %d:\n", bounceNum);
     
-    // Clear delta light for receiving in this bounce
+    // Clear received light for this bounce
     for (int i = 0; i < g_NumPatches; i++)
         g_Patches[i].directlight.Init(0,0,0);
-
-    #pragma omp parallel for schedule(dynamic, 64)
+    
+    // Build initial priority queue from current patch lights
+    while (!g_BrightestPatchQueue.empty())
+        g_BrightestPatchQueue.pop();
+    
+    float initialTotalPower = 0.0f;
     for (int i = 0; i < g_NumPatches; i++)
-        ExecuteRadiosity(i);
+    {
+        Vector& light = g_PatchLights[i].light[0];
+        float power = (light.x + light.y + light.z) / 3.0f * g_Patches[i].area;
+        initialTotalPower += power;
+        g_BrightestPatchQueue.push(std::make_pair(i, power));
+    }
+    
+    printf("  Initial unshot power: %.3e\n", initialTotalPower);
+    const float CONVERGENCE_THRESHOLD = 0.01f;
+    
+    int shots = 0;
+    
+    // ===== DEBUG CODE STARTS HERE =====
+    printf("  Debug: Queue contents (first 5 patches):\n");
+    auto tempQueue = g_BrightestPatchQueue;  // Copy the queue
+    int debugCount = 0;
+    while (!tempQueue.empty() && debugCount < 5)
+    {
+        auto topPair = tempQueue.top();
+        tempQueue.pop();
+        printf("    Patch %d: queued power = %.3e\n", topPair.first, topPair.second);
+        debugCount++;
+    }
+    printf("  Debug: Queue size = %d\n", (int)g_BrightestPatchQueue.size());
+    // ===== DEBUG CODE ENDS HERE =====
+    
+    // Shooting loop - pop from priority queue instead of scanning
+    while (!g_BrightestPatchQueue.empty() && shots < 10000)
+    {
+        // Pop brightest patch
+        auto topPair = g_BrightestPatchQueue.top();
+        g_BrightestPatchQueue.pop();
+        
+        int shooterIdx = topPair.first;
+        float shooterPower = topPair.second;
+        
+        // FIRST: Double-check this patch still has light (might be stale queue entry)
+        Vector& shooterLight = g_PatchLights[shooterIdx].light[0];
+        float actualPower = (shooterLight.x + shooterLight.y + shooterLight.z) / 3.0f * g_Patches[shooterIdx].area;
+        
+        if (actualPower < 1e-9f)
+            continue;  // Skip if already shot (stale entry)
+        
+        // ===== ADDITIONAL DEBUG (first iteration only) =====
+        if (shots == 0)
+        {
+            printf("  Debug: First patch popped: idx=%d, queued_power=%.3e, actual_power=%.3e, threshold=%.3e\n", 
+                   shooterIdx, shooterPower, actualPower, initialTotalPower * CONVERGENCE_THRESHOLD);
+        }
+        // ===== END ADDITIONAL DEBUG =====
+        
+        CPatch* shooter = &g_Patches[shooterIdx];
+        Vector shooterLightCopy = shooterLight;
+        
+        // Shoot to all other patches (parallelized)
+        #pragma omp parallel for schedule(dynamic, 256)
+        for (int receiverIdx = 0; receiverIdx < g_NumPatches; receiverIdx++)
+        {
+            if (shooterIdx == receiverIdx) continue;
             
-    // Move gathered "received" light to patch lights (the shooting buffer) for next bounce
+            CPatch* receiver = &g_Patches[receiverIdx];
+            
+            // Distance/orientation culling
+            Vector delta = receiver->origin - shooter->origin;
+            float distSq = delta.LengthSqr();
+            if (distSq < 0.1f || distSq > (300.0f * 300.0f)) continue;
+            
+            float dist = sqrtf(distSq);
+            Vector dir = delta * (1.0f / dist);
+            
+            float dotShooter = shooter->normal.Dot(dir);
+            if (dotShooter <= 0.001f) continue;
+            
+            float dotReceiver = receiver->normal.Dot(dir * -1.0f);
+            if (dotReceiver <= 0.001f) continue;
+            
+            float weight = (dotReceiver * receiver->area) / (M_PI * distSq);
+            if (weight < 1e-9f) continue;
+            
+            // Visibility test
+            if (TestLine(shooter->origin + shooter->normal * 0.5f, 
+                         receiver->origin + receiver->normal * 0.5f, 
+                         shooter->faceNumber))
+            {
+                Vector baseContribution = shooterLightCopy * (weight * 0.5f);
+                
+                for (int b = 0; b < 4; b++)
+                {
+                    float dot = dir.Dot(receiver->basis[b]);
+                    if (dot > 0)
+                    {
+                        if (g_bSoftenCosine)
+                            dot = powf(dot, g_fSoftenCosineAmount);
+                        
+                        Vector contribution = baseContribution * dot;
+                        g_Patches[receiverIdx].totallight.light[b] = 
+                            g_Patches[receiverIdx].totallight.light[b] + contribution;
+                        
+                        if (b == 0)
+                            g_Patches[receiverIdx].directlight = 
+                                g_Patches[receiverIdx].directlight + contribution;
+                    }
+                }
+            }
+        }
+        
+        // Mark as shot - zero out this patch's light
+        g_PatchLights[shooterIdx].light[0].Init(0, 0, 0);
+        shots++;
+        
+        if (shots % 1000 == 0)
+            printf("  Shot %d patches\n", shots);
+    }
+    
+    printf("  Total shots: %d\n", shots);
+    
+    // Move gathered light to shooting buffer for next bounce
     for (int i = 0; i < g_NumPatches; i++)
         g_PatchLights[i].light[0] = g_Patches[i].directlight;
 }
@@ -505,7 +638,6 @@ bool RadWorld_Go()
         BuildBumradAO();
     }
     
-    ComputeTransfers();
     
     for (int bounce = 1; bounce <= g_num_bounces; bounce++)
     {
@@ -551,120 +683,7 @@ bool RadWorld_Go()
     return true;
 }
 
-void ComputeTransfers()
-{
-    printf("Computing transfers...\n");
-    
-    #pragma omp parallel
-    {
-        // Thread-local buffer to avoid N^2 allocation per patch across threads
-        transfer_t* tempTransfers = (transfer_t*)malloc(g_NumPatches * sizeof(transfer_t));
-        
-        #pragma omp for schedule(dynamic, 64)
-        for (int i = 0; i < g_NumPatches; i++)
-        {
-            CPatch* patchA = &g_Patches[i];
-            patchA->numtransfers = 0;
-            int count = 0;
-            
-            for (int j = 0; j < g_NumPatches; j++)
-            {
-                if (i == j) continue;
-                CPatch* patchB = &g_Patches[j];
-                
-                // Fix 5: More aggressive distance and orientation culling
-                Vector delta = patchB->origin - patchA->origin;
-                float distSq = delta.LengthSqr();
-                if (distSq < 0.1f || distSq > (1500.0f * 1500.0f)) continue; 
-                
-                float dist = sqrtf(distSq);
-                Vector dir = delta * (1.0f / dist);
-                
-                float dotA = patchA->normal.Dot(dir);
-                if (dotA <= 0.001f) continue;
-                
-                float dotB = patchB->normal.Dot(dir * -1.0f);
-                if (dotB <= 0.001f) continue;
-                
-                // Form factor calculation: (dotB * areaB) / (PI * distSq)
-                // We leave dotA out of the pre-calculated transfer so we can use it 
-                // for all 4 bump basis vectors during the gathering phase.
-                float weight = (dotB * patchB->area) / (M_PI * distSq);
-                if (weight < 1e-9f) continue; 
-                
-                // Visibility test
-                if (TestLine(patchA->origin + patchA->normal * 0.5f, patchB->origin + patchB->normal * 0.5f, patchA->faceNumber))
-                {
-                    transfer_t* t = &tempTransfers[count++];
-                    t->patchIndex = j;
-                    t->transfer = weight;
-                    
-                    // Pre-calculate dot products with patchA's basis for the bounce phase
-                    for (int b = 0; b < 4; b++)
-                    {
-                        float d = dir.Dot(patchA->basis[b]);
-                        t->dot[b] = (d > 0) ? d : 0.0f;
-                    }
-                }
-            }
-            
-            patchA->numtransfers = count;
-            if (count > 0)
-            {
-                patchA->transfers = (transfer_t*)malloc(count * sizeof(transfer_t));
-                memcpy(patchA->transfers, tempTransfers, count * sizeof(transfer_t));
-            }
-            else
-            {
-                patchA->transfers = NULL;
-            }
-            
-            if (i % 1000 == 0) printf("  Patch %d: %d transfers\n", i, count);
-        }
-        free(tempTransfers);
-    }
-}
 
-// The TestLine implementation is now in raytrace.cpp
-
-void ExecuteRadiosity(int patchNum)
-{
-    CPatch* patch = &g_Patches[patchNum];
-    
-    // Collect light from all transfers
-    for (int i = 0; i < patch->numtransfers; i++)
-    {
-        transfer_t* t = &patch->transfers[i];
-        
-        // g_PatchLights[t->patchIndex] is the light emitted by patch B in the previous bounce
-        bumplights_t* bLight = &g_PatchLights[t->patchIndex];
-        
-        // Performance optimization: skip if the source patch has no light to shoot
-        if (bLight->light[0].x < 0.0001f && bLight->light[0].y < 0.0001f && bLight->light[0].z < 0.0001f)
-            continue;
-            
-        Vector baseContribution = bLight->light[0] * (t->transfer * 0.5f);
-        
-        for (int b = 0; b < 4; b++)
-        {
-            float dot = t->dot[b];
-            if (dot <= 0) continue;
-            
-            // Soften Cosine adjustment
-            if (g_bSoftenCosine)
-                dot = powf(dot, g_fSoftenCosineAmount);
-                
-            // Accumulate into the patch's total light
-            Vector contribution = baseContribution * dot; 
-            patch->totallight.light[b] = patch->totallight.light[b] + contribution;
-            
-            // Also track how much light we "received" this bounce to shoot it in the next one
-            // We only shoot from the main basis [0] for performance/simplicity
-            if (b == 0)
-                patch->directlight = patch->directlight + contribution;
-        }
-    }
-}
 
 void BuildBumradAO()
 {

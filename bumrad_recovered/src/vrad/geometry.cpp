@@ -156,6 +156,10 @@ void MakePatches()
         
         if (numS <= 0) numS = 1;
         if (numT <= 0) numT = 1;
+		
+		const int LUXEL_SCALE = 2;  // Try 2, 4, or 8 to reduce patches
+		numS = (numS + LUXEL_SCALE - 1) / LUXEL_SCALE;  // Divide and round up
+		numT = (numT + LUXEL_SCALE - 1) / LUXEL_SCALE;
         
         // Create patches for each luxel in the grid defined by the BSP
         for (int t = 0; t < numT; t++)
